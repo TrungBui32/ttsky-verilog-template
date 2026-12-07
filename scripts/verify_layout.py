@@ -26,7 +26,7 @@ if not (pdk/resolved['PDK']).is_dir():raise SystemExit('Matching PDK missing; mo
 env=dict(os.environ,PDK=resolved['PDK'],PDK_ROOT=str(pdk))
 # The following checks operate locally; they do not submit or upload the design.
 with (out/'precheck.log').open('w') as log:
- check=subprocess.run([sys.executable,'tt/precheck/precheck.py','--tech','sky130A','--gds',str(out/(top+'.gds'))],env=env,stdout=log,stderr=subprocess.STDOUT)
+ check=subprocess.run([sys.executable,'precheck.py','--tech','sky130A','--gds',str(out/(top+'.gds'))],cwd=ROOT/'tt/precheck',env=env,stdout=log,stderr=subprocess.STDOUT)
 if Path('tt/precheck/reports').is_dir():shutil.copytree('tt/precheck/reports',out/'precheck',dirs_exist_ok=True)
 shutil.copyfile(out/(top+'.v'),'test/gate_level_netlist.v')
 for stale in [Path('test/results.xml'),out/'gate_level.xml']:
