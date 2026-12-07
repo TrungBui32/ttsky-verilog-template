@@ -26,10 +26,8 @@ jobs:
       - name: Rebuild firmware and run units
         run: |
           python scripts/build_firmware.py
-          git diff --exit-code -- src/boot_rom.v test/smoke.hex test/selftest.hex
-          bash scripts/test_units.sh
-          python scripts/test_rvc.py
-          bash scripts/prove_pmp.sh
+          git diff --exit-code -- src/boot_rom.v test/smoke.hex test/kernel.hex test/benchmark.hex
+          python scripts/test_minimal.py
 
       - name: Run tests
         run: |
@@ -39,6 +37,8 @@ jobs:
           make clean
           make
           # make will return success even if the tests fail, so check results.xml for failed tests
+          python -m cocotb_tools.check_results results.xml
+          make COCOTB_TEST_MODULES=test_kernel
           python -m cocotb_tools.check_results results.xml
 
       - name: Test Summary

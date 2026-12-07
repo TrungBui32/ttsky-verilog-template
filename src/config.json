@@ -1,8 +1,8 @@
 {
   "//": "Only export pin area in LEF (without any connected nets)",
-  "PL_TARGET_DENSITY_PCT": 70,
+  "PL_TARGET_DENSITY_PCT": 65,
   "CLOCK_PERIOD": 100,
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
@@ -15,7 +15,7 @@
   "LEFT_MARGIN_MULT": 6,
   "RIGHT_MARGIN_MULT": 6,
   "FP_SIZING": "absolute",
-  "GRT_ALLOW_CONGESTION": 1,
+  "GRT_ALLOW_CONGESTION": true,
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
   "PDN_VPITCH": 38.87,
@@ -26,6 +26,9 @@
   "PNR_SDC_FILE": "dir::constraints.sdc",
   "SIGNOFF_SDC_FILE": "dir::constraints.sdc",
   "SYNTH_EXCLUDED_CELL_FILE": "dir::no_synth.cells",
-  "PL_MAX_DISPLACEMENT_X": 700,
-  "PL_MAX_DISPLACEMENT_Y": 500
+  "PL_MAX_DISPLACEMENT_X": 600,
+  "PL_MAX_DISPLACEMENT_Y": 300,
+  "MAX_FANOUT_CONSTRAINT": 32,
+  "CTS_APPLY_NDR": "none",
+  "GRT_ADJUSTMENT": 0.15
 }

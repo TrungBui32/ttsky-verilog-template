@@ -1,42 +1,32 @@
-# RV32IMAC for Tiny Tapeout
+# Minimal RV32E experiment
 
-ASIC derivative of [Superscalar-RV32IM-Processor](https://github.com/TrungBui32/Superscalar-RV32IM-Processor), targeting SKY130A and the `ttsky27a` template. This branch uses **4×4 = 16 tiles**, within the requested **18-tile maximum**.
+This branch tests a smaller ASIC derivative of the original RV32IMAC processor. Experimental measurements are kept in local `runs/` artifacts and reported separately.
 
-The ASIC profile is single issue RV32IMAC with Zicsr/Zifencei, M/S/U privilege modes, delegation, a machine timer, UART boot and **8 MiB external PSRAM**. It retains the original pipeline and architectural features while reducing predictor, arithmetic and memory hardware. The FPGA repository remains separate.
+- RV32E with Zicsr/Zifencei, 16 integer registers, one outstanding instruction.
+- Multicycle controller, one register-file read port, shared ALU, iterative shifts.
+- M-mode only; direct traps, MRET, timer/external interrupts and a small CSR bank.
+- No hardware multiply/divide, atomics, compressed instructions, PMP, MMU, cache or predictor.
+- External 8 MiB SPI PSRAM, UART boot, one-byte UART receive mailbox.
+- One-shot countdown timer and GPIO for software-driven Ethernet SPI.
+- Target clock 10 MHz; the selected Tiny Tapeout footprint is configured in `info.yaml`.
 
-- 10 MHz external clock target; 115200 baud, 8N1 UART.
-- Two programmable PMP entries; the other PMP slots are fixed OFF/read-zero.
-- Iterative multiply/divide: 33 execution cycles for general 32-bit operations; division special cases finish earlier.
-- Two-word instruction buffer, shared SPI memory port, no data cache or on-chip data RAM.
-- Misaligned halfword/word accesses trap. `satp` supports Bare only; there is no Sv32 MMU. This profile does not boot standard Linux.
-
-See [hardware and boot instructions](docs/info.md), [porting decisions](docs/porting.md) and [validation](docs/validation.md). The footprint and clock are targets until the physical results in validation establish otherwise.
-
-## Build and test
-
-Requirements: Icarus Verilog, Yosys, a RISC-V bare-metal GCC toolchain, Python and `test/requirements.txt`.
+The optional `EMBEDDED=0` CPU parameter exists only to validate common RV32I datapaths with upstream tests; the ASIC always instantiates the 16-register configuration.
 
 ```sh
 python3 scripts/build_firmware.py
-bash scripts/test_units.sh
-python3 scripts/test_rvc.py
-bash scripts/prove_pmp.sh
+python3 scripts/test_minimal.py
 python3 -m pip install -r test/requirements.txt
 (cd test && make -f Makefile.spi && make)
+(cd test && make COCOTB_TEST_MODULES=test_kernel)
 ```
 
-`src/boot_rom.v` and `test/*.hex` are generated, committed fixtures; rebuilding must leave them unchanged. The pin-level tests work without installing the firmware toolchain.
+Use a bare-metal GCC toolchain with RV32E/ILP32E libgcc support. The build helper handles older implicit versus newer explicit Zicsr/Zifencei ISA names.
 
-For architectural regressions, provide upstream `riscv-tests` and `riscv-test-env` checkouts:
+For common-datapath upstream tests:
 
 ```sh
-python3 scripts/test_arch.py --riscv-tests /path/to/riscv-tests --env /path/to/riscv-test-env/p
+python3 scripts/test_minimal.py --upstream \
+  --riscv-tests /path/to/riscv-tests --riscv-env /path/to/riscv-test-env/p
 ```
 
-For the larger board self-test through the actual UART/SPI interfaces:
-
-```sh
-(cd test && PROGRAM_BIN=../runs/firmware/selftest.bin make)
-```
-
-For synthesis through GDS, use LibreLane 3.0.17, the matching SKY130A PDK and the pinned support-tool revision described in [validation](docs/validation.md), then run `bash scripts/harden.sh`. This creates local artifacts only. Nothing is pushed or submitted automatically by that script.
+See [hardware/boot details](docs/info.md) and [verification commands](docs/validation.md). This is an experimental branch, not a tapeout submission. The original ASIC branch remains separate.

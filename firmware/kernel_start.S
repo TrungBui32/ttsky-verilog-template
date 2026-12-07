@@ -1,0 +1,62 @@
+.option norvc
+.option norelax
+.section .text.init
+.globl _start
+_start:
+ la sp,__stack_top
+ li gp,0
+ li tp,0
+ li t0,0
+ li t1,0
+ li t2,0
+ li s0,0
+ li s1,0
+ li a0,0
+ li a1,0
+ li a2,0
+ li a3,0
+ li a4,0
+ li a5,0
+ la t0,__bss_start
+ la t1,__bss_end
+1:bgeu t0,t1,2f
+ sw zero,0(t0)
+ addi t0,t0,4
+ j 1b
+2:call main
+3:j 3b
+.balign 4
+.globl trap_entry
+trap_entry:
+ addi sp,sp,-64
+ sw ra,0(sp)
+ sw gp,4(sp)
+ sw tp,8(sp)
+ sw t0,12(sp)
+ sw t1,16(sp)
+ sw t2,20(sp)
+ sw s0,24(sp)
+ sw s1,28(sp)
+ sw a0,32(sp)
+ sw a1,36(sp)
+ sw a2,40(sp)
+ sw a3,44(sp)
+ sw a4,48(sp)
+ sw a5,52(sp)
+ call trap_c
+ lw ra,0(sp)
+ lw gp,4(sp)
+ lw tp,8(sp)
+ lw t0,12(sp)
+ lw t1,16(sp)
+ lw t2,20(sp)
+ lw s0,24(sp)
+ lw s1,28(sp)
+ lw a0,32(sp)
+ lw a1,36(sp)
+ lw a2,40(sp)
+ lw a3,44(sp)
+ lw a4,48(sp)
+ lw a5,52(sp)
+ addi sp,sp,64
+ mret

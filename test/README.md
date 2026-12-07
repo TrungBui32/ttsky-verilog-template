@@ -1,18 +1,14 @@
-# Tests
-
-`make` runs the pin-level UART/SPI boot regression using the committed smoke fixture. It checks invalid length/checksum recovery, RAM readback, execution from PSRAM, warm restart and pad release while disabled. `make -f Makefile.spi` runs 230 controller requests with byte/halfword/word data, address boundaries and response backpressure.
-
-`PROGRAM_BIN=../runs/firmware/selftest.bin make` uploads the larger integration test. `GATES=yes make` uses `gate_level_netlist.v` and the SKY130 standard-cell models under `PDK_ROOT`.
+# Minimal branch tests
 
 From the repository root:
 
 ```sh
-bash scripts/test_units.sh
-python3 scripts/test_rvc.py
-bash scripts/prove_pmp.sh
-python3 scripts/test_arch.py --riscv-tests /path/to/riscv-tests --env /path/to/riscv-test-env/p
+python3 scripts/build_firmware.py
+python3 scripts/test_minimal.py
 ```
 
-The architectural bench selects the exact ASIC core parameters and supplies a fast test memory, real CLINT timer, memory faults and four wait-state seeds. It does not model external SPI latency; the pin-level tests cover that interface. `rv32ui-ma_data` is skipped because the ASIC traps misaligned data accesses. The machine-mode misaligned-trap tests are still run.
+From `test/`, use `make` for full UART boot, `make -f Makefile.spi` for the unchanged PSRAM controller, `make COCOTB_TEST_MODULES=test_kernel` for the C exercise kernel, and `make COCOTB_TEST_MODULES=test_benchmark` for cycle measurement. `GATES=yes make` runs the smoke boot test on the powered gate netlist.
 
-Fixtures under `arch/` derive from the original processor repository at the baseline recorded in `docs/porting.md`. The interrupt tests initialize their own registers rather than depending on FPGA register initialization. Tests do not count timeout or unexercised interrupt cases as passes.
+The kernel/benchmark tests preload their image and UART-boot a small jump stub; the smoke test uploads its complete image. Only the smoke test is used as the portable default gate-level test. The kernel's GPIO peer is a test device, and its HTTP transport is paced UART rather than Ethernet.
+
+`test_minimal.py --upstream --riscv-tests PATH --riscv-env PATH` tests common RV32I datapaths using a 32-register simulation profile. The default independent oracle and directed tests use the actual 16-register RV32E configuration.

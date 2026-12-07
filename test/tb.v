@@ -30,9 +30,11 @@ module tb ();
   wire spi_sck=uio_out[3];
   wire spi_cs_n=uio_out[6];
   wire uart_tx=uo_out[4];
+  wire bench_start=uo_out[3],bench_pass=uo_out[7];
+  wire eth_sck=uo_out[0],eth_mosi=uo_out[1],eth_cs_n=uo_out[2];
 
   // Replace tt_um_example with your module name:
-  tt_um_trungbui_rv32imac user_project (
+  tt_um_trungbui_rv32e_min user_project (
 
       // Include power ports for the Gate Level test:
 `ifdef GL_TEST

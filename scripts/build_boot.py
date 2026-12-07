@@ -6,7 +6,7 @@ import os,subprocess
 root=Path(__file__).resolve().parent.parent
 out=root/'runs/firmware';out.mkdir(parents=True,exist_ok=True)
 cc=os.environ.get('RISCV_PREFIX','riscv64-unknown-elf-')
-subprocess.run([cc+'gcc','-march='+march(cc),'-mabi=ilp32','-nostdlib','-nostartfiles','-Wl,--no-relax',
+subprocess.run([cc+'gcc','-march='+march(cc),'-mabi=ilp32e','-nostdlib','-nostartfiles','-Wl,--no-relax',
  '-T',str(root/'firmware/boot.ld'),str(root/'firmware/boot.S'),'-o',str(out/'boot.elf')],check=True)
 subprocess.run([cc+'objcopy','-O','binary',str(out/'boot.elf'),str(out/'boot.bin')],check=True)
 data=(out/'boot.bin').read_bytes();assert len(data)<=512,len(data)

@@ -1,78 +1,62 @@
-# RV32IMAC with external PSRAM
+# Minimal RV32E ASIC experiment
 
 ## How it works
 
-A single-issue RV32IMAC processor boots from a 512-byte standard-cell ROM at `0x00400000`. It executes programs from an external APS6404L 8 MiB PSRAM on RAM A of the standard [Tiny Tapeout QSPI Pmod](https://github.com/mole99/qspi-pmod). The Pmod is used in **SPI mode 0**, with SD0 as MOSI and SD1 as MISO; quad data transfers are not implemented. Flash and RAM B remain deselected.
+A multicycle RV32E CPU executes fixed-width 32-bit instructions. Its 16-register file has one read port; the ALU serves arithmetic, addresses, branch targets and PC stepping. Shifts execute one bit per cycle. Register x0 is zero; software initializes the other registers. The memory interface permits one outstanding request and keeps its payload stable until the response is accepted.
 
-Use a **10 MHz, 50% duty-cycle external clock**. SCK runs at that clock during each memory transaction. A word transfer takes 64 SPI clocks (6.4 µs); bytes and halfwords take 40 and 48 clocks. Request/response and CPU pipeline cycles add overhead. The two-word instruction buffer helps compressed instructions reuse a fetched word. Instruction and data requests share one arbiter, with retained responses and FENCE.I invalidation.
+The core supports M-mode only, Zicsr, Zifencei, direct traps and MRET. WFI acts as a NOP. The implemented CSR addresses are mstatus, misa, mie, mtvec, mstatush, mscratch, mepc, mcause, mtval, mip and read-only zero machine identification registers. MISA reads `0x40000010`. MSTATUS implements MIE/MPIE with MPP fixed to M; MTVEC is direct-only. Unimplemented CSRs/extensions and encodings using x16–x31 as actual register operands trap. Immediate CSR operands and shift amounts can still use all five encoding bits.
 
-At reset the controller waits 200 µs, exits QPI if necessary, sends reset-enable/reset and waits another 200 µs. The ROM writes/reads a RAM probe before printing `>` on UART. All reset state is implemented in hardware; register-file data does not rely on FPGA power-up initialization.
+There is no hardware M, A or C extension, supervisor/user mode, PMP, MMU, instruction cache, data cache or cycle/instret counter. Misaligned halfword/word accesses trap. The timer and GPIO provide the basic facilities for a trusted M-mode OS and an external Ethernet controller.
 
-## External connections
+The external PSRAM controller is retained from the previous ASIC profile. One RAM A on the standard Tiny Tapeout QSPI Pmod provides 8 MiB, using mode-0 SPI rather than quad transfers. The clock must be **10 MHz with approximately 50% duty cycle**. A word transfer takes 64 SPI clocks. Power-up/QPI-exit/reset sequencing and a RAM write/read probe precede the UART boot prompt.
 
-All pins connect through the Tiny Tapeout harness. UART is 115200 baud, 8 data bits, no parity, one stop bit. Keep unused inputs low and UART RX high when idle.
+## Pins
 
-| Port | Function |
+| Pin | Function |
 |---|---|
-| `clk` | 10 MHz external clock |
-| `rst_n` | Active-low reset; hold for at least 20 clocks |
-| `ena` | Harness enable; low resets the design and releases bidirectional pins |
-| `ui[0]` | External machine interrupt, active high, synchronized |
-| `ui[3]` | UART RX |
-| `uo[3:0]` | GPIO bits 3:0; GPIO0 is firmware test pass |
+| `clk`, `rst_n`, `ena` | 10 MHz clock, active-low reset, harness enable |
+| `ui[0]` | Synchronized external interrupt |
+| `ui[1]` | Synchronized GPIO input / Ethernet MISO |
+| `ui[3]` | UART RX, 115200 baud, 8N1 |
+| `uo[0]` | GPIO0 / software Ethernet SCK |
+| `uo[1]` | GPIO1 / software Ethernet MOSI |
+| `uo[2]` | GPIO2 / software Ethernet CS, resets high |
+| `uo[3]` | GPIO3 / optional Ethernet reset |
 | `uo[4]` | UART TX |
-| `uo[5]` | PSRAM controller initialization completed |
-| `uo[6]` | UART RX overrun |
-| `uo[7]` | GPIO bit 4 |
-| `uio[0]` | Flash CS, held high |
-| `uio[1]` | PSRAM SD0 / MOSI |
-| `uio[2]` | PSRAM SD1 / MISO; input except during QPI exit |
-| `uio[3]` | PSRAM SCK |
-| `uio[4]` | PSRAM SD2, held high in SPI mode |
-| `uio[5]` | PSRAM SD3, held high in SPI mode |
-| `uio[6]` | RAM A CS, active low |
-| `uio[7]` | RAM B CS, held high |
+| `uo[5]` | PSRAM controller initialized |
+| `uo[6]` | Sticky UART receive overrun |
+| `uo[7]` | GPIO4 / firmware test pass |
+| `uio[0]` | Flash CS, inactive |
+| `uio[1]`, `uio[2]`, `uio[3]` | PSRAM MOSI, MISO, SCK |
+| `uio[4]`, `uio[5]` | PSRAM SD2/SD3, high in SPI mode |
+| `uio[6]`, `uio[7]` | RAM A CS; RAM B CS inactive |
+
+Unused inputs should be low, UART RX idle high. The bidirectional pins release while `ena` is low. GPIO bit-banging is a software interface, not an Ethernet MAC or TCP/IP engine.
 
 ## Memory map
 
 | Address | Function |
 |---|---|
 | `0x00400000–0x004001ff` | Boot ROM, read/execute only |
-| `0x80000000–0x807fffff` | 8 MiB PSRAM, read/write/execute and word atomics |
-| `0x02000000` | `msip`, bit 0 |
-| `0x02004000/04` | `mtimecmp`, low/high word |
-| `0x0200bff8/fc` | `mtime`, low/high word; increments each clock |
+| `0x80000000–0x807fffff` | External PSRAM |
 | `0xffff0000` | UART RX available, bit 0 |
-| `0xffff0004` | UART RX byte, read consumes byte |
+| `0xffff0004` | UART RX data; reading consumes the byte |
 | `0xffff0008` | UART TX ready, bit 0 |
-| `0xffff000c` | UART TX byte; poll ready before writing |
-| `0xffff0060` | Five GPIO output bits, read/write |
-| `0xffff00a0` | Free-running 32-bit cycle counter, read only |
+| `0xffff000c` | UART TX data; poll ready before writing |
+| `0xffff0060` | GPIO outputs bits 4:0, read/write |
+| `0xffff0064` | GPIO input bit 0=MISO, bit 1=external IRQ |
+| `0xffff0080` | 32-bit one-shot countdown timer, in CPU clocks |
 
-Unmapped accesses, ROM writes and instruction fetches from MMIO raise access faults. Misaligned halfword/word accesses trap. Word atomics are supported only in PSRAM. There is one hardware master and one hart; external devices must not drive the memory bus while the processor runs.
-
-M/S/U modes, trap delegation and supervisor CSRs are retained. `satp` is WARL zero (Bare), with no address translation or page faults. Software can configure PMP entries 0 and 1; higher entries stay OFF and read zero. Firmware must initialize its registers and BSS, and program PMP before entering S/U mode.
+A word write of zero disables/acknowledges the timer. A nonzero word write arms it; it counts down to zero and holds the timer IRQ until rewritten. Timer writes must be aligned words. Software maintains longer-term time and reloads the timer as needed. The old CLINT and cycle-counter addresses are absent. Unmapped accesses, ROM writes and instruction fetches from MMIO raise access faults. No data transfer may extend beyond the PSRAM region.
 
 ## How to test
 
-Connect the QSPI Pmod, UART RX/TX and ground; select the design, supply the clock and release reset. The ROM prints `>` after its RAM probe. `M` indicates a RAM readback mismatch.
+Hold reset for at least 20 clocks. The ROM prints `>` after probing RAM. Send a little-endian 32-bit length, raw payload, then little-endian 32-bit additive byte checksum. Invalid length/checksum gives `E` and a new prompt; RAM mismatch gives `M`. Success gives `K` and jumps to `0x80000000`. The existing `scripts/upload.py` handles this protocol.
 
-Compile a freestanding program using `-march=rv32imac -mabi=ilp32`, linked at `0x80000000`. `firmware/program.ld` supplies an 8 MiB region, BSS symbols and stack top `0x80800000`; startup code must clear BSS itself. Use `objcopy -O binary` to produce the upload image.
+Programs must use RV32E/ILP32E, no compressed instructions, with startup/BSS initialization. `smoke.bin` is linked at `0x80000000`. `kernel.bin` and `benchmark.bin` are linked at `0x80001000` for fast simulation preloading plus an uploaded jump stub; they are not directly uploaded with the default uploader entry point.
 
-```sh
-python3 scripts/build_firmware.py
-python3 -m pip install pyserial
-python3 scripts/upload.py /dev/ttyUSB0 runs/firmware/smoke.bin
-```
-
-The UART protocol is a little-endian 32-bit byte count (2 through 8 MiB), the payload bytes, then the little-endian 32-bit sum of all payload bytes modulo 2³². The ROM reads every written byte back. Invalid length/checksum produces `E` and a new `>`; success produces `K`, executes FENCE/FENCE.I and jumps to `0x80000000`. Reset to upload another program. There is no autonomous flash boot.
-
-`smoke.bin` sets GPIO0. `selftest.bin` additionally tests the final RAM word, signed/subword accesses, AMO/LR-SC, multiply/divide, misaligned/access-fault traps and self-modifying code with FENCE.I. It sets GPIO0 on pass or GPIO1 on failure.
-
-## Timing assumptions
-
-`src/constraints.sdc` times the full design at 100 ns. PSRAM SD1 is constrained relative to the falling edge, with a 25 ns maximum external round trip including SCK output delay, board wiring, memory clock-to-output and return wiring. The minimum external delay is zero for hold checking. These are board requirements, not measured hardware values. The model supplies MISO after 10 ns. Do not lower the clock without also changing SPI framing: a 64-bit frame must remain below the PSRAM's 8 µs maximum CE-low time. Changing the clock also requires rebuilding the UART divisor and power-up/reset wait constants.
+The exercise kernel checks C/libgcc arithmetic, trap context saving, timer interrupts, bus faults, a GPIO SPI byte exchange and an HTTP response over paced UART. It is not an Ethernet driver, TCP/IP stack or complete OS. Its larger payload is preloaded only to reduce simulation time. The UART receive mailbox holds one byte: firmware must consume it before another arrives; console tests deliberately pace input. The ROM executes from local ROM and accepts the tested uninterrupted 115200-baud uploads.
 
 ## External hardware
 
-Tiny Tapeout QSPI Pmod with an APS6404L-compatible RAM A, a UART adapter, and the Tiny Tapeout carrier/clock source. DDR2, FPGA BRAM and FPGA clocking IP are not used.
+Tiny Tapeout carrier, 10 MHz clock, UART adapter and QSPI PSRAM Pmod. An Ethernet controller may later use the GPIO pins with its own driver. Networking hardware and autonomous flash boot are not integrated. PSRAM SD1 timing assumes at most 25 ns round trip from clock falling edge through memory/board back to the input; see `src/constraints.sdc`.

@@ -1,4 +1,4 @@
-.option rvc
+.option norvc
 .option norelax
 .section .text.init
 .globl _start
@@ -13,40 +13,40 @@ _start:
 restart:
     li a0,0x3e
     call putc
-    li s1,0
-    li s2,0
+    li a1,0
+    li a2,0
 length:
     call getc
-    sll a0,a0,s2
-    or s1,s1,a0
-    addi s2,s2,8
+    sll a0,a0,a2
+    or a1,a1,a0
+    addi a2,a2,8
     li t0,32
-    bne s2,t0,length
+    bne a2,t0,length
     li t0,2
-    bltu s1,t0,bad
+    bltu a1,t0,bad
     li t0,0x00800000
-    bgtu s1,t0,bad
-    li s2,0x80000000
-    li s3,0
+    bgtu a1,t0,bad
+    li s1,0x80000000
+    li a3,0
 payload:
     call getc
-    add s3,s3,a0
-    sb a0,0(s2)
-    lbu t1,0(s2)
+    add a3,a3,a0
+    sb a0,0(s1)
+    lbu t1,0(s1)
     bne a0,t1,memory_error
-    addi s2,s2,1
-    addi s1,s1,-1
-    bnez s1,payload
-    li s1,0
-    li s2,0
+    addi s1,s1,1
+    addi a1,a1,-1
+    bnez a1,payload
+    li a1,0
+    li a2,0
 checksum:
     call getc
-    sll a0,a0,s2
-    or s1,s1,a0
-    addi s2,s2,8
+    sll a0,a0,a2
+    or a1,a1,a0
+    addi a2,a2,8
     li t0,32
-    bne s2,t0,checksum
-    bne s1,s3,bad
+    bne a2,t0,checksum
+    bne a1,a3,bad
     fence rw,rw
     fence.i
     li a0,0x4b

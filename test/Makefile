@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(CURDIR)/../src
-PROJECT_SOURCES = boot_rom.v cpu/alu.v cpu/atomic_unit.v cpu/barrel_shifter.v cpu/branch_predictor.v cpu/core.v cpu/csr.v cpu/decode_unit.v cpu/ex_mem_reg.v cpu/forward_ctrl.v cpu/hazard_ctrl.v cpu/id_ex_reg.v cpu/if_id_reg.v cpu/imm_extend.v cpu/mem_wb_reg.v cpu/misaligned_access.v cpu/muldiv_unit.v cpu/next_pc.v cpu/pc_reg.v cpu/pmp_check.v cpu/pmp_decode.v cpu/pmp_region_cache.v cpu/reg_file.v cpu/rvc_decode.v cpu/rvc_fetch.v machine_timer.v project.v spi_psram.v tiny_soc.v uart_simple.v
+PROJECT_SOURCES = boot_rom.v minimal_soc.v project.v rv32e_core.v spi_psram.v uart_min.v
 
 ifneq ($(GATES),yes)
 

@@ -1,61 +1,37 @@
 project:
-  title: RV32IMAC ASIC with SPI PSRAM
+  title: Minimal RV32E multicycle
   author: TrungBui32
   discord: ''
-  description: Single-issue RV32IMAC M/S/U core with UART boot, timer and external
-    PSRAM
+  description: Experimental M-mode RV32E with UART boot, PSRAM, timer and Ethernet
+    GPIO
   language: Verilog
   clock_hz: 10000000
-  tiles: 4x4
-  top_module: tt_um_trungbui_rv32imac
+  tiles: 3x2
+  top_module: tt_um_trungbui_rv32e_min
   source_files:
   - boot_rom.v
-  - cpu/alu.v
-  - cpu/atomic_unit.v
-  - cpu/barrel_shifter.v
-  - cpu/branch_predictor.v
-  - cpu/core.v
-  - cpu/csr.v
-  - cpu/decode_unit.v
-  - cpu/ex_mem_reg.v
-  - cpu/forward_ctrl.v
-  - cpu/hazard_ctrl.v
-  - cpu/id_ex_reg.v
-  - cpu/if_id_reg.v
-  - cpu/imm_extend.v
-  - cpu/mem_wb_reg.v
-  - cpu/misaligned_access.v
-  - cpu/muldiv_unit.v
-  - cpu/next_pc.v
-  - cpu/pc_reg.v
-  - cpu/pmp_check.v
-  - cpu/pmp_decode.v
-  - cpu/pmp_region_cache.v
-  - cpu/reg_file.v
-  - cpu/rvc_decode.v
-  - cpu/rvc_fetch.v
-  - machine_timer.v
+  - minimal_soc.v
   - project.v
+  - rv32e_core.v
   - spi_psram.v
-  - tiny_soc.v
-  - uart_simple.v
+  - uart_min.v
 pinout:
   ui[0]: External IRQ
-  ui[1]: ''
+  ui[1]: Ethernet MISO / GPIO input
   ui[2]: ''
   ui[3]: UART RX
   ui[4]: ''
   ui[5]: ''
   ui[6]: ''
   ui[7]: ''
-  uo[0]: GPIO 0 / test pass
-  uo[1]: GPIO 1
-  uo[2]: GPIO 2
-  uo[3]: GPIO 3
+  uo[0]: Ethernet SCK / GPIO0
+  uo[1]: Ethernet MOSI / GPIO1
+  uo[2]: Ethernet CS / GPIO2
+  uo[3]: Ethernet RESET / GPIO3
   uo[4]: UART TX
   uo[5]: PSRAM initialized
   uo[6]: UART overrun
-  uo[7]: GPIO 4
+  uo[7]: GPIO4 / firmware pass
   uio[0]: Flash CS (inactive)
   uio[1]: PSRAM SD0 / MOSI
   uio[2]: PSRAM SD1 / MISO

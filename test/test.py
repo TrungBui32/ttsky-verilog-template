@@ -47,7 +47,7 @@ async def boot_and_execute(dut):
     for b in bad_frame:await uart_send(dut,b)
     assert await with_timeout(uart.get(),10,'ms')==ord('E')
     assert await with_timeout(uart.get(),5,'ms')==ord('>')
-    assert not int(dut.uo_out.value)&1,'Bad-checksum image executed'
+    assert not int(dut.uo_out.value)&0x80,'Bad-checksum image executed'
     dut._log.info('Invalid length and checksum rejected; uploading valid image')
     frame=struct.pack('<I',len(payload))+payload+struct.pack('<I',sum(payload)&0xffffffff)
     for b in frame:await uart_send(dut,b)
@@ -55,10 +55,9 @@ async def boot_and_execute(dut):
     dut._log.info('Image acknowledged; waiting for GPIO pass')
     assert ram.mem[:len(payload)]==payload,'Image corrupted in PSRAM'
     for _ in range(10000):
-        assert not int(dut.uo_out.value)&2,'Program reported failure'
-        if int(dut.uo_out.value)&1:break
+        if int(dut.uo_out.value)&0x80:break
         await Timer(1000,unit='ns')
-    assert int(dut.uo_out.value)&1,'Program did not set GPIO pass'
+    assert int(dut.uo_out.value)&0x80,'Program did not set GPIO pass'
     assert not int(dut.uo_out.value)&0x40,'UART RX FIFO overran'
     assert ram.resets==1 and ram.reads>0 and ram.writes>=len(payload)
     assert int(dut.uio_out.value)&0x81==0x81,'Unused flash/RAM-B selected'
@@ -70,5 +69,5 @@ async def boot_and_execute(dut):
     assert int(dut.uio_oe.value)==0,'Pads driven while disabled'
     await FallingEdge(dut.clk);dut.ena.value=1
     assert await with_timeout(uart.get(),10,'ms')==ord('>'),'Warm boot failed'
-    assert ram.resets==2 and not int(dut.uo_out.value)&1
+    assert ram.resets==2 and not int(dut.uo_out.value)&0x80
     dut._log.info('PASS warm restart from SPI mode and disabled-pad release')
