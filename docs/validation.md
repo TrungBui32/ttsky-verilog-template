@@ -8,4 +8,6 @@ Pin-level tests are `make` for UART boot and `make -f Makefile.spi` for PSRAM. `
 
 Physical implementation uses the same pinned SKY130A PDK, ordinary minimum-drive cell policy and official `ghcr.io/librelane/librelane:3.0.17` image as the baseline. `scripts/harden.sh` runs the flow; `scripts/verify_layout.py --run runs/wokwi` runs official precheck and functional gate simulation after a complete layout exists. Detailed-route DRC, LVS and extracted setup/hold STA determine physical validity. Global-route congestion is only a coarse guide and does not waive final DRC.
 
+Also inspect maximum transition and capacitance checks at every signoff corner. The default flow can finish with warnings for those checks; positive setup/hold slack and a successful precheck do not establish full electrical signoff. Gate simulation uses unit-delay cells rather than back-annotated SDF; extracted STA checks timing separately.
+
 Experimental measurements and logs live in ignored local `runs/` directories; they are reported separately rather than placed in the README. No remote push or tapeout submission is part of these scripts.
