@@ -6,7 +6,7 @@ project:
     PSRAM
   language: Verilog
   clock_hz: 10000000
-  tiles: 8x2
+  tiles: 4x4
   top_module: tt_um_trungbui_rv32imac
   source_files:
   - boot_rom.v
