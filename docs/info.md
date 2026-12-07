@@ -53,9 +53,9 @@ A word write of zero disables/acknowledges the timer. A nonzero word write arms 
 
 Hold reset for at least 20 clocks. The ROM prints `>` after probing RAM. Send a little-endian 32-bit length, raw payload, then little-endian 32-bit additive byte checksum. Invalid length/checksum gives `E` and a new prompt; RAM mismatch gives `M`. Success gives `K` and jumps to `0x80000000`. The existing `scripts/upload.py` handles this protocol.
 
-Programs must use RV32E/ILP32E, no compressed instructions, with startup/BSS initialization. `smoke.bin` is linked at `0x80000000`. `kernel.bin` and `benchmark.bin` are linked at `0x80001000` for fast simulation preloading plus an uploaded jump stub; they are not directly uploaded with the default uploader entry point.
+Programs must use RV32E/ILP32E without compressed instructions. The boot smoke stimulus is linked at `0x80000000`; it sets GPIO4 so the testbench can observe execution from external RAM. No OS, application or networking software is included in this hardware experiment.
 
-The exercise kernel checks C/libgcc arithmetic, trap context saving, timer interrupts, bus faults, a GPIO SPI byte exchange and an HTTP response over paced UART. It is not an Ethernet driver, TCP/IP stack or complete OS. Its larger payload is preloaded only to reduce simulation time. The UART receive mailbox holds one byte: firmware must consume it before another arrives; console tests deliberately pace input. The ROM executes from local ROM and accepts the tested uninterrupted 115200-baud uploads.
+The UART receive mailbox holds one byte. Software must consume it before another arrives, or use a paced protocol. The ROM executes locally and accepts the tested uninterrupted 115200-baud uploads.
 
 ## External hardware
 

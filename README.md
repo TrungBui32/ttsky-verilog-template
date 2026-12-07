@@ -17,10 +17,10 @@ python3 scripts/build_firmware.py
 python3 scripts/test_minimal.py
 python3 -m pip install -r test/requirements.txt
 (cd test && make -f Makefile.spi && make)
-(cd test && make COCOTB_TEST_MODULES=test_kernel)
+bash scripts/test_peripherals.sh
 ```
 
-Use a bare-metal GCC toolchain with RV32E/ILP32E libgcc support. The build helper handles older implicit versus newer explicit Zicsr/Zifencei ISA names.
+Use a bare-metal GCC toolchain with RV32E/ILP32E support. The build helper handles older implicit versus newer explicit Zicsr/Zifencei ISA names.
 
 For common-datapath upstream tests:
 
