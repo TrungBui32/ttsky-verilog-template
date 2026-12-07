@@ -11,7 +11,7 @@ jobs:
 
       - name: Install iverilog
         shell: bash
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 
       # Set Python up and install cocotb
       - name: Setup python
@@ -23,9 +23,19 @@ jobs:
         shell: bash
         run: pip install -r test/requirements.txt
 
+      - name: Rebuild firmware and run units
+        run: |
+          python scripts/build_firmware.py
+          git diff --exit-code -- src/boot_rom.v test/smoke.hex test/selftest.hex
+          bash scripts/test_units.sh
+          python scripts/test_rvc.py
+          bash scripts/prove_pmp.sh
+
       - name: Run tests
         run: |
           cd test
+          make -f Makefile.spi
+          python -m cocotb_tools.check_results results.xml
           make clean
           make
           # make will return success even if the tests fail, so check results.xml for failed tests

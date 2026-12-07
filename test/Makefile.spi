@@ -1,0 +1,8 @@
+SIM ?= icarus
+TOPLEVEL_LANG = verilog
+VERILOG_SOURCES = $(PWD)/../src/spi_psram.v $(PWD)/tb_spi.v
+TOPLEVEL = tb_spi
+COCOTB_TEST_MODULES = test_spi
+MODULE = test_spi
+SIM_BUILD = sim_build/spi
+include $(shell cocotb-config --makefiles)/Makefile.sim

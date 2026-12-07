@@ -1,47 +1,18 @@
-# Sample testbench for a Tiny Tapeout project
+# Tests
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+`make` runs the pin-level UART/SPI boot regression using the committed smoke fixture. It checks invalid length/checksum recovery, RAM readback, execution from PSRAM, warm restart and pad release while disabled. `make -f Makefile.spi` runs 230 controller requests with byte/halfword/word data, address boundaries and response backpressure.
 
-## Setting up
+`PROGRAM_BIN=../runs/firmware/selftest.bin make` uploads the larger integration test. `GATES=yes make` uses `gate_level_netlist.v` and the SKY130 standard-cell models under `PDK_ROOT`.
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
-
-## How to run
-
-To run the RTL simulation:
+From the repository root:
 
 ```sh
-make -B
+bash scripts/test_units.sh
+python3 scripts/test_rvc.py
+bash scripts/prove_pmp.sh
+python3 scripts/test_arch.py --riscv-tests /path/to/riscv-tests --env /path/to/riscv-test-env/p
 ```
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+The architectural bench selects the exact ASIC core parameters and supplies a fast test memory, real CLINT timer, memory faults and four wait-state seeds. It does not model external SPI latency; the pin-level tests cover that interface. `rv32ui-ma_data` is skipped because the ASIC traps misaligned data accesses. The machine-mode misaligned-trap tests are still run.
 
-Then run:
-
-```sh
-make -B GATES=yes
-```
-
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
-
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+Fixtures under `arch/` derive from the original processor repository at the baseline recorded in `docs/porting.md`. The interrupt tests initialize their own registers rather than depending on FPGA register initialization. Tests do not count timeout or unexercised interrupt cases as passes.
