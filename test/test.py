@@ -37,6 +37,7 @@ async def boot_and_execute(dut):
     await ClockCycles(dut.clk,20);await FallingEdge(dut.clk);dut.rst_n.value=1
     first=await with_timeout(uart.get(),10,'ms')
     assert first==ord('>'),f'Boot probe failed: UART {first:02x}'
+    dut._log.info('Boot prompt received; PSRAM probe passed')
     # Reject a zero-length image and recover to a new prompt.
     for b in b'\0\0\0\0':await uart_send(dut,b)
     assert await with_timeout(uart.get(),5,'ms')==ord('E')
@@ -47,9 +48,11 @@ async def boot_and_execute(dut):
     assert await with_timeout(uart.get(),10,'ms')==ord('E')
     assert await with_timeout(uart.get(),5,'ms')==ord('>')
     assert not int(dut.uo_out.value)&1,'Bad-checksum image executed'
+    dut._log.info('Invalid length and checksum rejected; uploading valid image')
     frame=struct.pack('<I',len(payload))+payload+struct.pack('<I',sum(payload)&0xffffffff)
     for b in frame:await uart_send(dut,b)
     assert await with_timeout(uart.get(),10,'ms')==ord('K')
+    dut._log.info('Image acknowledged; waiting for GPIO pass')
     assert ram.mem[:len(payload)]==payload,'Image corrupted in PSRAM'
     for _ in range(10000):
         assert not int(dut.uo_out.value)&2,'Program reported failure'

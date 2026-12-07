@@ -5,7 +5,7 @@
 SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
-SRC_DIR = $(PWD)/../src
+SRC_DIR = $(CURDIR)/../src
 PROJECT_SOURCES = boot_rom.v cpu/alu.v cpu/atomic_unit.v cpu/barrel_shifter.v cpu/branch_predictor.v cpu/core.v cpu/csr.v cpu/decode_unit.v cpu/ex_mem_reg.v cpu/forward_ctrl.v cpu/hazard_ctrl.v cpu/id_ex_reg.v cpu/if_id_reg.v cpu/imm_extend.v cpu/mem_wb_reg.v cpu/misaligned_access.v cpu/muldiv_unit.v cpu/next_pc.v cpu/pc_reg.v cpu/pmp_check.v cpu/pmp_decode.v cpu/pmp_region_cache.v cpu/reg_file.v cpu/rvc_decode.v cpu/rvc_fetch.v machine_timer.v project.v spi_psram.v tiny_soc.v uart_simple.v
 
 ifneq ($(GATES),yes)
@@ -27,7 +27,7 @@ VERILOG_SOURCES += $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/verilog/primitiv
 VERILOG_SOURCES += $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v
 
 # this gets copied in by the GDS action workflow
-VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
+VERILOG_SOURCES += $(CURDIR)/gate_level_netlist.v
 
 endif
 
@@ -35,7 +35,7 @@ endif
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
 # Include the testbench sources:
-VERILOG_SOURCES += $(PWD)/tb.v
+VERILOG_SOURCES += $(CURDIR)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
