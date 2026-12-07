@@ -8,6 +8,9 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--run',type=Path,default=Path('runs/wokwi'))
 p.add_argument('--pdk-root',type=Path,help='Override the matching PDK location when moving artifacts')
 a=p.parse_args();run=a.run.resolve();final=run/'final'
+expected='53ac72e47ea11d042505263ca35e0a7683d12a86'
+revision=subprocess.check_output(['git','-c','safe.directory='+str(ROOT/'tt'),'-C','tt','rev-parse','HEAD'],text=True).strip()
+if revision!=expected:raise SystemExit(f'Expected support tools {expected}, found {revision}')
 info=__import__('yaml').safe_load(Path('info.yaml').read_text())
 top=info['project']['top_module'];out=ROOT/'runs/release';out.mkdir(parents=True,exist_ok=True)
 for area,suffix,dest in [('gds','.gds','.gds'),('lef','.lef','.lef'),('pnl','.pnl.v','.v')]:
@@ -26,6 +29,8 @@ with (out/'precheck.log').open('w') as log:
  check=subprocess.run([sys.executable,'tt/precheck/precheck.py','--tech','sky130A','--gds',str(out/(top+'.gds'))],env=env,stdout=log,stderr=subprocess.STDOUT)
 if Path('tt/precheck/reports').is_dir():shutil.copytree('tt/precheck/reports',out/'precheck',dirs_exist_ok=True)
 shutil.copyfile(out/(top+'.v'),'test/gate_level_netlist.v')
+for stale in [Path('test/results.xml'),out/'gate_level.xml']:
+ stale.unlink(missing_ok=True)
 with (out/'gate_level.log').open('w') as log:
  gate=subprocess.run(['make','GATES=yes'],cwd='test',env=env,stdout=log,stderr=subprocess.STDOUT)
 result=subprocess.run([sys.executable,'-m','cocotb_tools.check_results','test/results.xml']) if gate.returncode==0 else gate

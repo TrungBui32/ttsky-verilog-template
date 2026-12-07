@@ -6,7 +6,7 @@ project:
     GPIO
   language: Verilog
   clock_hz: 10000000
-  tiles: 3x2
+  tiles: 4x2
   top_module: tt_um_trungbui_rv32e_min
   source_files:
   - boot_rom.v
