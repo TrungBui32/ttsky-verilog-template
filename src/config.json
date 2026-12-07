@@ -25,5 +25,7 @@
   "MAGIC_WRITE_LEF_PINONLY": 1,
   "PNR_SDC_FILE": "dir::constraints.sdc",
   "SIGNOFF_SDC_FILE": "dir::constraints.sdc",
-  "SYNTH_EXCLUDED_CELL_FILE": "dir::no_synth.cells"
+  "SYNTH_EXCLUDED_CELL_FILE": "dir::no_synth.cells",
+  "PL_MAX_DISPLACEMENT_X": 700,
+  "PL_MAX_DISPLACEMENT_Y": 500
 }
