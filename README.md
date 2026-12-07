@@ -1,42 +1,42 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# RV32IMAC for Tiny Tapeout
 
-# Tiny Tapeout Verilog Project Template
+ASIC derivative of [Superscalar-RV32IM-Processor](https://github.com/TrungBui32/Superscalar-RV32IM-Processor), targeting SKY130A and the `ttsky27a` template. This branch uses **4×4 = 16 tiles**, within the requested **18-tile maximum**.
 
-- [Read the documentation for project](docs/info.md)
+The ASIC profile is single issue RV32IMAC with Zicsr/Zifencei, M/S/U privilege modes, delegation, a machine timer, UART boot and **8 MiB external PSRAM**. It retains the original pipeline and architectural features while reducing predictor, arithmetic and memory hardware. The FPGA repository remains separate.
 
-## What is Tiny Tapeout?
+- 10 MHz external clock target; 115200 baud, 8N1 UART.
+- Two programmable PMP entries; the other PMP slots are fixed OFF/read-zero.
+- Iterative multiply/divide: 33 execution cycles for general 32-bit operations; division special cases finish earlier.
+- Two-word instruction buffer, shared SPI memory port, no data cache or on-chip data RAM.
+- Misaligned halfword/word accesses trap. `satp` supports Bare only; there is no Sv32 MMU. This profile does not boot standard Linux.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+See [hardware and boot instructions](docs/info.md), [porting decisions](docs/porting.md) and [validation](docs/validation.md). The footprint and clock are targets until the physical results in validation establish otherwise.
 
-To learn more and get started, visit https://tinytapeout.com.
+## Build and test
 
-## Set up your Verilog project
+Requirements: Icarus Verilog, Yosys, a RISC-V bare-metal GCC toolchain, Python and `test/requirements.txt`.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+```sh
+python3 scripts/build_firmware.py
+bash scripts/test_units.sh
+python3 scripts/test_rvc.py
+bash scripts/prove_pmp.sh
+python3 -m pip install -r test/requirements.txt
+(cd test && make -f Makefile.spi && make)
+```
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+`src/boot_rom.v` and `test/*.hex` are generated, committed fixtures; rebuilding must leave them unchanged. The pin-level tests work without installing the firmware toolchain.
 
-## Enable GitHub actions to build the results page
+For architectural regressions, provide upstream `riscv-tests` and `riscv-test-env` checkouts:
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+```sh
+python3 scripts/test_arch.py --riscv-tests /path/to/riscv-tests --env /path/to/riscv-test-env/p
+```
 
-## Resources
+For the larger board self-test through the actual UART/SPI interfaces:
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+```sh
+(cd test && PROGRAM_BIN=../runs/firmware/selftest.bin make)
+```
 
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+For synthesis through GDS, use LibreLane 3.0.17, the matching SKY130A PDK and the pinned support-tool revision described in [validation](docs/validation.md), then run `bash scripts/harden.sh`. This creates local artifacts only. Nothing is pushed or submitted automatically by that script.
