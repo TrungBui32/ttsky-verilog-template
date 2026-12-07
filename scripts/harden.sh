@@ -10,8 +10,8 @@ if [[ ! -f tt/tt_tool.py ]]; then
     git -C tt checkout 53ac72e47ea11d042505263ca35e0a7683d12a86
 fi
 python3 scripts/configure_asic.py
-if [[ -d runs/wokwi/final ]]; then
-    echo 'runs/wokwi/final already exists; move the previous run before rebuilding.' >&2
+if [[ -e runs/wokwi ]]; then
+    echo 'runs/wokwi already exists; move the previous run before rebuilding.' >&2
     exit 1
 fi
 mkdir -p runs/wokwi

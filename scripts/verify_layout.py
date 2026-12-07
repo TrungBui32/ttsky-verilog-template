@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parent.parent
 os.chdir(ROOT)
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--run',type=Path,default=Path('runs/wokwi'))
+p.add_argument('--pdk-root',type=Path,help='Override the matching PDK location when moving artifacts')
 a=p.parse_args();run=a.run.resolve();final=run/'final'
 info=__import__('yaml').safe_load(Path('info.yaml').read_text())
 top=info['project']['top_module'];out=ROOT/'runs/release';out.mkdir(parents=True,exist_ok=True)
@@ -15,7 +16,11 @@ for area,suffix,dest in [('gds','.gds','.gds'),('lef','.lef','.lef'),('pnl','.pn
  shutil.copyfile(src,out/(top+dest))
 shutil.copyfile('info.yaml',out/'info.yaml')
 resolved=json.loads((run/'resolved.json').read_text())
-env=dict(os.environ,PDK=resolved['PDK'],PDK_ROOT=resolved['PDK_ROOT'])
+pdk=a.pdk_root or Path(resolved['PDK_ROOT'])
+if not (pdk/resolved['PDK']).is_dir():
+ pdk=ROOT/'.tools/pdks/ciel/sky130/versions'/Path(resolved['PDK_ROOT']).name
+if not (pdk/resolved['PDK']).is_dir():raise SystemExit('Matching PDK missing; mount the cache or provide --pdk-root')
+env=dict(os.environ,PDK=resolved['PDK'],PDK_ROOT=str(pdk))
 # The following checks operate locally; they do not submit or upload the design.
 with (out/'precheck.log').open('w') as log:
  check=subprocess.run([sys.executable,'tt/precheck/precheck.py','--tech','sky130A','--gds',str(out/(top+'.gds'))],env=env,stdout=log,stderr=subprocess.STDOUT)
