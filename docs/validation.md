@@ -10,4 +10,6 @@ Physical implementation uses the same pinned SKY130A PDK, ordinary minimum-drive
 
 Also inspect maximum transition and capacitance checks at every signoff corner. The default flow can finish with warnings for those checks; positive setup/hold slack and a successful precheck do not establish full electrical signoff. Gate simulation uses unit-delay cells rather than back-annotated SDF; extracted STA checks timing separately.
 
+This branch makes setup, hold, maximum transition and maximum capacitance violations fatal at every signoff corner. Physical repair uses the slow/max-RC and fast/min-RC corners, with both design repair and timing repair after global routing. Dedicated delay-buffer cells are excluded from new synthesis/repair choices so hold repair uses ordinary buffers. Additional repair margins leave headroom for routing changes. All nine RC/PVT combinations remain enabled for final extracted STA; clock, I/O constraints and the tile footprint are unchanged.
+
 Experimental measurements and logs live in ignored local `runs/` directories; they are reported separately rather than placed in the README. No remote push or tapeout submission is part of these scripts.
