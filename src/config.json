@@ -14,6 +14,14 @@
   "RUN_POST_GRT_RESIZER_TIMING": true,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 20,
+  "LAYERS_RC": {
+    "max_ss_100C_1v60": {
+      "met1": {"res": 0.0008928571428571428, "cap": 0.000254228928},
+      "met2": {"res": 0.0008928571428571428, "cap": 0.000233669766},
+      "met3": {"res": 0.0001566666666666667, "cap": 0.00025706961},
+      "met4": {"res": 0.0001566666666666667, "cap": 0.000227629833}
+    }
+  },
   "RSZ_CORNERS": ["max_ss_100C_1v60", "min_ff_n40C_1v95"],
   "EXTRA_EXCLUDED_CELLS": [
     "sky130_fd_sc_hd__clkdlybuf*",
